@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Журнал">
+<meta name="theme-color" content="#0F6E56">
+<title>Журнал посещаемости</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --green: #1D9E75;
+  --green-light: #E1F5EE;
+  --green-dark: #0F6E56;
+  --red: #E24B4A;
+  --red-light: #FCEBEB;
+  --blue: #378ADD;
+  --gray: #888780;
+  --bg: #F4F4F2;
+  --card: #FFFFFF;
+  --text: #1a1a18;
+  --muted: #888780;
+  --border: rgba(0,0,0,0.09);
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+  --font: 'Nunito', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111110;
+    --card: #1c1c1a;
+    --text: #f0efe8;
+    --muted: #888780;
+    --border: rgba(255,255,255,0.08);
+    --green-light: #0a2e22;
+    --red-light: #2e1111;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; }
+.app { display: flex; flex-direction: column; height: 100%; padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
+.nav-bar { padding: 14px 20px 10px; background: var(--card); border-bottom: 0.5px solid var(--border); flex-shrink: 0; }
+.nav-title { font-size: 22px; font-weight: 700; color: var(--text); }
+.nav-date { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.tab-bar { display: flex; padding: 0 20px; background: var(--card); border-bottom: 0.5px solid var(--border); flex-shrink: 0; }
+.tab-btn { flex: 1; padding: 10px 0; font-size: 13px; font-weight: 600; font-family: var(--font); color: var(--muted); background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
+.tab-btn.active { color: var(--green-dark); border-bottom-color: var(--green); }
+.scroll-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 16px 24px; }
+.add-form { background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 14px; border: 0.5px solid var(--border); }
+.form-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.form-row:last-child { margin-bottom: 0; }
+input, select { font-family: var(--font); font-size: 14px; padding: 9px 12px; border-radius: 10px; border: 0.5px solid var(--border); background: var(--bg); color: var(--text); outline: none; flex: 1; min-width: 0; }
+input::placeholder { color: var(--muted); }
+select { flex: 0 0 auto; }
+.add-btn { width: 38px; height: 38px; border-radius: 10px; border: none; background: var(--green); color: white; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: var(--font); }
+.card { background: var(--card); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; border: 0.5px solid var(--border); cursor: pointer; transition: transform 0.1s; -webkit-user-select: none; }
+.card:active { transform: scale(0.985); }
+.card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.av0{background:#E1F5EE;color:#0F6E56}.av1{background:#EEEDFE;color:#534AB7}
+.av2{background:#FAECE7;color:#993C1D}.av3{background:#E6F1FB;color:#185FA5}
+.av4{background:#FAEEDA;color:#633806}.av5{background:#FBEAF0;color:#72243E}
+.card-name { font-size: 15px; font-weight: 700; flex: 1; color: var(--text); }
+.pill { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: var(--bg); color: var(--muted); white-space: nowrap; }
+.icon-btn { width: 30px; height: 30px; border-radius: 8px; border: none; background: none; cursor: pointer; color: var(--muted); font-size: 16px; display: flex; align-items: center; justify-content: center; }
+.icon-btn:active { background: var(--bg); }
+.prog-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.prog-bg { flex: 1; height: 5px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
+.prog-label { font-size: 12px; color: var(--muted); white-space: nowrap; font-weight: 600; }
+.days { display: flex; gap: 4px; }
+.day { flex: 1; min-width: 0; padding: 5px 2px; text-align: center; border-radius: 9px; border: 0.5px solid var(--border); background: transparent; cursor: pointer; font-family: var(--font); -webkit-user-select: none; }
+.day .dl { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+.day .dn { display: block; font-size: 13px; font-weight: 700; color: var(--text); }
+.day .ds { display: block; font-size: 9px; margin-top: 1px; color: var(--muted); }
+.day.present { background: var(--green-light); border-color: var(--green); }
+.day.present .dn, .day.present .dl, .day.present .ds { color: var(--green-dark); }
+.day.absent { background: var(--red-light); border-color: var(--red); }
+.day.absent .dn, .day.absent .dl, .day.absent .ds { color: #A32D2D; }
+.day.future { opacity: 0.3; pointer-events: none; }
+.card-hint { font-size: 11px; color: var(--muted); margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+.detail-nav { display: flex; align-items: center; gap: 10px; padding: 12px 20px 8px; background: var(--card); border-bottom: 0.5px solid var(--border); flex-shrink: 0; }
+.back-btn { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--green-dark); background: none; border: none; cursor: pointer; font-family: var(--font); padding: 6px 0; }
+.detail-name { font-size: 17px; font-weight: 700; flex: 1; }
+.detail-sub { font-size: 12px; color: var(--muted); }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.stat { background: var(--card); border-radius: 14px; padding: 12px 14px; border: 0.5px solid var(--border); }
+.stat-label { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+.stat-val { font-size: 22px; font-weight: 700; color: var(--text); }
+.stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.section-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; margin-top: 4px; }
+.heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 8px; }
+.hm-label { font-size: 10px; color: var(--muted); text-align: center; font-weight: 600; }
+.hm-cell { aspect-ratio: 1; border-radius: 4px; background: var(--bg); }
+.hm-cell.p { background: var(--green); }
+.hm-cell.a { background: var(--red); }
+.hm-cell.f { background: var(--bg); opacity: 0.4; }
+.legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted); font-weight: 600; }
+.legend span { display: flex; align-items: center; gap: 4px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+.chart-wrap { position: relative; width: 100%; height: 150px; }
+.hist-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+.hist-row:last-child { border-bottom: none; }
+.hist-icon { color: var(--green); font-size: 16px; }
+.hist-info { flex: 1; }
+.hist-plan { font-weight: 600; }
+.hist-dates { font-size: 11px; color: var(--muted); }
+.hist-count { text-align: right; }
+.hist-num { font-weight: 700; }
+.hist-pct { font-size: 11px; color: var(--muted); }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: flex-end; justify-content: center; z-index: 100; padding-bottom: var(--safe-bottom); }
+.modal-box { background: var(--card); border-radius: 20px 20px 0 0; padding: 20px 20px calc(20px + var(--safe-bottom)); width: 100%; max-width: 480px; }
+.modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 16px; }
+.modal-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+.modal-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+.btn { flex: 1; padding: 12px; border-radius: 12px; border: none; cursor: pointer; font-family: var(--font); font-size: 14px; font-weight: 700; }
+.btn-cancel { background: var(--bg); color: var(--text); }
+.btn-confirm { background: var(--green); color: white; }
+.empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+.empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+.empty-text { font-size: 14px; }
+.filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip { font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 99px; border: 0.5px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; }
+.chip.active { background: var(--green-light); border-color: var(--green); color: var(--green-dark); }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div id="view-list" style="display:flex;flex-direction:column;height:100%">
+    <div class="nav-bar">
+      <div class="nav-title">📋 Журнал</div>
+      <div class="nav-date" id="nav-date"></div>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-j" onclick="switchTab('journal')">Ученики</button>
+      <button class="tab-btn" id="tab-s" onclick="switchTab('stats')">Статистика</button>
+    </div>
+    <div class="scroll-area" id="main-scroll">
+      <div id="content-journal"></div>
+      <div id="content-stats" style="display:none"></div>
+    </div>
+  </div>
+  <div id="view-detail" style="display:none;flex-direction:column;height:100%">
+    <div class="detail-nav">
+      <button class="back-btn" onclick="backToList()">&#8592; Назад</button>
+      <div style="flex:1">
+        <div class="detail-name" id="d-name"></div>
+        <div class="detail-sub" id="d-sub"></div>
+      </div>
+      <button class="icon-btn" style="color:var(--green-dark);font-size:18px" onclick="showReset()">↻</button>
+      <button class="icon-btn" onclick="deleteCurrent()">🗑</button>
+    </div>
+    <div class="scroll-area" id="detail-scroll"></div>
+  </div>
+  <div class="modal-backdrop" id="modal" style="display:none" onclick="closeModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Обновить абонемент</div>
+      <div class="modal-sub" id="modal-sub"></div>
+      <div class="modal-label">Новый план</div>
+      <select id="modal-plan" style="width:100%;margin-bottom:0">
+        <option value="8">2× в неделю · 8 уроков</option>
+        <option value="12" selected>3× в неделю · 12 уроков</option>
+        <option value="20">5× в неделю · 20 уроков</option>
+      </select>
+      <div class="modal-actions">
+        <button class="btn btn-cancel" onclick="closeModal()">Отмена</button>
+        <button class="btn btn-confirm" onclick="confirmReset()">Обновить</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const DAYS=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+const MONTHS_GEN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MONTHS_SHORT=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const PLAN_LABELS={8:'2×/нед',12:'3×/нед',20:'5×/нед'};
+let students=JSON.parse(localStorage.getItem('lsj_app')||'[]');
+let activeTab='journal';
+let activeFilter='all';
+let currentId=null;
+let chartInst=null;
+const today=new Date();
+const todayStr=today.toISOString().split('T')[0];
+document.getElementById('nav-date').textContent=`${today.getDate()} ${MONTHS_GEN[today.getMonth()]} ${today.getFullYear()}`;
+function save(){localStorage.setItem('lsj_app',JSON.stringify(students))}
+function gs(id){return students.find(s=>s.id===id)}
+function countP(s){return Object.values(s.attendance||{}).filter(v=>v==='present').length}
+function countA(s){return Object.values(s.attendance||{}).filter(v=>v==='absent').length}
+function initials(n){return n.trim().split(/\s+/).slice(0,2).map(p=>p[0]?.toUpperCase()||'').join('')}
+function dates30(from){const d=[];const c=new Date(from);for(let i=0;i<30;i++){d.push(c.toISOString().split('T')[0]);c.setDate(c.getDate()+1);}return d;}
+function allGroups(){const g=new Set();students.forEach(s=>{if(s.group?.trim())g.add(s.group.trim())});return[...g].sort();}
+function addStudent(){
+  const n=document.getElementById('inp-name');
+  const p=document.getElementById('inp-plan');
+  const g=document.getElementById('inp-group');
+  const name=n.value.trim();
+  if(!name){n.focus();return;}
+  students.push({id:Date.now(),name,plan:parseInt(p.value),group:g.value.trim(),attendance:{},startDate:todayStr,history:[]});
+  save();n.value='';g.value='';renderAll();
+}
+function toggleDay(sid,date,e){
+  e&&e.stopPropagation();
+  const d=new Date(date);if(d>today)return;
+  const s=gs(sid);if(!s)return;
+  const c=s.attendance[date];
+  if(!c)s.attendance[date]='present';
+  else if(c==='present')s.attendance[date]='absent';
+  else delete s.attendance[date];
+  save();
+  if(currentId){renderDetail(currentId);}else{renderAll();}
+}
+function openDetail(id){
+  currentId=id;
+  document.getElementById('view-list').style.display='none';
+  const vd=document.getElementById('view-detail');
+  vd.style.display='flex';
+  renderDetail(id);
+}
+function backToList(){
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  currentId=null;
+  document.getElementById('view-detail').style.display='none';
+  document.getElementById('view-list').style.display='flex';
+  renderAll();
+}
+function showReset(){
+  const s=gs(currentId);if(!s)return;
+  document.getElementById('modal-sub').innerHTML=`<b>${s.name}</b><br>Посещений: ${countP(s)} из ${s.plan}<br>Текущий абонемент сохранится в историю.`;
+  document.getElementById('modal-plan').value=s.plan;
+  document.getElementById('modal').style.display='flex';
+}
+function closeModal(){document.getElementById('modal').style.display='none';}
+function confirmReset(){
+  const s=gs(currentId);if(!s)return;
+  const np=parseInt(document.getElementById('modal-plan').value);
+  if(!s.history)s.history=[];
+  s.history.push({plan:s.plan,attendance:{...s.attendance},startDate:s.startDate,endDate:todayStr,count:countP(s)});
+  s.attendance={};s.startDate=todayStr;s.plan=np;
+  save();closeModal();
+  if(currentId)renderDetail(currentId);else renderAll();
+}
+function deleteCurrent(){
+  if(!confirm('Удалить ученика?'))return;
+  students=students.filter(s=>s.id!==currentId);
+  save();backToList();
+}
+function shownDays(s){
+  const dates=dates30(s.startDate);
+  const win=7;
+  const ti=dates.findLastIndex(d=>d<=todayStr);
+  const st=Math.max(0,Math.min(Math.max(0,ti-3),dates.length-win));
+  return dates.slice(st,st+win);
+}
+function daysHtml(s,stopProp){
+  return shownDays(s).map(date=>{
+    const d=new Date(date);
+    const isFut=d>today;
+    const att=s.attendance[date];
+    let cls='day';
+    if(isFut)cls+=' future';
+    else if(att==='present')cls+=' present';
+    else if(att==='absent')cls+=' absent';
+    const sp=stopProp?'event.stopPropagation();':'';
+    return`<button class="${cls}" onclick="${sp}toggleDay(${s.id},'${date}',event)" ${isFut?'disabled':''}>
+      <span class="dl">${DAYS[d.getDay()]}</span>
+      <span class="dn">${d.getDate()}</span>
+      <span class="ds">${att==='present'?'✓':att==='absent'?'✗':'·'}</span>
+    </button>`;
+  }).join('');
+}
+function cardHtml(s,idx){
+  const p=countP(s);
+  const pct=Math.round(Math.min(100,(p/s.plan)*100));
+  const fill=pct>=100?'var(--green)':pct>50?'var(--blue)':'var(--gray)';
+  const left=s.plan-p;
+  return`<div class="card" onclick="openDetail(${s.id})">
+    <div class="card-header">
+      <div class="avatar av${idx%6}">${initials(s.name)}</div>
+      <span class="card-name">${s.name}</span>
+      ${s.group?`<span class="pill">${s.group}</span>`:''}
+      <span class="pill">${PLAN_LABELS[s.plan]}</span>
+      <button class="icon-btn" style="color:var(--green-dark);font-size:17px" onclick="event.stopPropagation();currentId=${s.id};showReset()">↻</button>
+    </div>
+    <div class="prog-row">
+      <div class="prog-bg"><div class="prog-fill" style="width:${pct}%;background:${fill}"></div></div>
+      <span class="prog-label">${p}/${s.plan} · осталось ${left}</span>
+    </div>
+    <div class="days">${daysHtml(s,true)}</div>
+    <div class="card-hint">→ Нажми для подробного трекинга</div>
+  </div>`;
+}
+function renderJournal(){
+  const el=document.getElementById('content-journal');
+  const groups=allGroups();
+  const filterHtml=groups.length?`<div class="filter-row">
+    <button class="chip ${activeFilter==='all'?'active':''}" onclick="setFilter('all')">Все</button>
+    ${groups.map(g=>`<button class="chip ${activeFilter===g?'active':''}" onclick="setFilter('${g.replace(/'/g,"\\'")}')">${g}</button>`).join('')}
+  </div>`:'';
+  let list=students;
+  if(activeFilter!=='all')list=students.filter(s=>s.group===activeFilter);
+  const addForm=`<div class="add-form">
+    <div class="form-row">
+      <input id="inp-name" type="text" placeholder="Имя Фамилия" maxlength="40" onkeydown="if(event.key==='Enter')addStudent()">
+      <select id="inp-plan" style="width:120px">
+        <option value="8">2×/нед · 8</option>
+        <option value="12" selected>3×/нед · 12</option>
+        <option value="20">5×/нед · 20</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <input id="inp-group" type="text" placeholder="Группа (необязательно)" maxlength="30">
+      <button class="add-btn" onclick="addStudent()">+</button>
+    </div>
+  </div>`;
+  el.innerHTML=addForm+filterHtml+(list.length
+    ?list.map((s,i)=>cardHtml(s,students.indexOf(s))).join('')
+    :`<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">${students.length?'Нет учеников в этой группе':'Добавьте первого ученика'}</div></div>`);
+}
+function renderStats(){
+  const el=document.getElementById('content-stats');
+  const groups=allGroups();
+  const filterHtml=groups.length?`<div class="filter-row">
+    <button class="chip ${activeFilter==='all'?'active':''}" onclick="setFilterStats('all')">Все</button>
+    ${groups.map(g=>`<button class="chip ${activeFilter===g?'active':''}" onclick="setFilterStats('${g.replace(/'/g,"\\'")}')">${g}</button>`).join('')}
+  </div>`:'';
+  let list=students;
+  if(activeFilter!=='all')list=students.filter(s=>s.group===activeFilter);
+  if(!list.length){el.innerHTML=filterHtml+`<div class="empty"><div class="empty-icon">📊</div><div class="empty-text">Нет данных</div></div>`;return;}
+  const tv=list.reduce((a,s)=>a+countP(s),0);
+  const avgPct=Math.round(list.reduce((a,s)=>a+Math.min(100,(countP(s)/s.plan)*100),0)/list.length);
+  const fin=list.filter(s=>{const l=s.plan-countP(s);return l<=2&&l>=0;}).length;
+  const cards=list.map((s)=>{
+    const p=countP(s);const ab=countA(s);const left=s.plan-p;
+    const pctA=p+ab>0?Math.round((p/(p+ab))*100):0;
+    const total=(s.history||[]).reduce((a,h)=>a+h.count,0)+p;
+    const idx=students.indexOf(s);
+    return`<div class="card" onclick="openDetail(${s.id})">
+      <div class="card-header">
+        <div class="avatar av${idx%6}">${initials(s.name)}</div>
+        <div style="flex:1"><div class="card-name">${s.name}</div><div style="font-size:11px;color:var(--muted)">${PLAN_LABELS[s.plan]}${s.group?' · '+s.group:''}</div></div>
+        ${s.history?.length?`<span class="pill">↻ ${s.history.length}</span>`:''}
+      </div>
+      <div style="display:flex;gap:8px;font-size:12px;color:var(--muted);flex-wrap:wrap">
+        <span>✓ ${p} посещ.</span><span>✗ ${ab} пропуск.</span>
+        <span style="color:${left<=2?'#E24B4A':'var(--muted)'}">Осталось: <b style="color:${left<=2?'#E24B4A':'var(--text)'}">${left}</b></span>
+        <span>% явки: <b style="color:var(--text)">${pctA}%</b></span>
+        ${total>p?`<span>Всего: <b style="color:var(--text)">${total}</b></span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  el.innerHTML=`${filterHtml}
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-label">Учеников</div><div class="stat-val">${list.length}</div></div>
+      <div class="stat"><div class="stat-label">Посещений</div><div class="stat-val">${tv}</div></div>
+      <div class="stat"><div class="stat-label">Ср. прогресс</div><div class="stat-val">${avgPct}%</div></div>
+      <div class="stat"><div class="stat-label">Заканчивают</div><div class="stat-val">${fin}</div><div class="stat-sub">≤2 урока осталось</div></div>
+    </div>${cards}`;
+}
+function setFilter(g){activeFilter=g;renderJournal();}
+function setFilterStats(g){activeFilter=g;renderStats();}
+function switchTab(t){
+  activeTab=t;
+  document.getElementById('tab-j').className='tab-btn'+(t==='journal'?' active':'');
+  document.getElementById('tab-s').className='tab-btn'+(t==='stats'?' active':'');
+  document.getElementById('content-journal').style.display=t==='journal'?'':'none';
+  document.getElementById('content-stats').style.display=t==='stats'?'':'none';
+  if(t==='stats')renderStats();
+}
+function renderDetail(id){
+  const s=gs(id);if(!s)return;
+  const p=countP(s);const ab=countA(s);
+  const pct=Math.round(Math.min(100,(p/s.plan)*100));
+  const left=s.plan-p;
+  const fill=pct>=100?'var(--green)':pct>50?'var(--blue)':'var(--gray)';
+  const pctA=p+ab>0?Math.round((p/(p+ab))*100):0;
+  const total=(s.history||[]).reduce((a,h)=>a+h.count,0)+p;
+  document.getElementById('d-name').textContent=s.name;
+  document.getElementById('d-sub').textContent=`${PLAN_LABELS[s.plan]}${s.group?' · '+s.group:''}`;
+  const dates=dates30(s.startDate);
+  const firstDay=new Date(dates[0]).getDay();
+  let hmCells=DAYS.map(d=>`<div class="hm-label">${d}</div>`).join('');
+  for(let i=0;i<firstDay;i++)hmCells+=`<div class="hm-cell"></div>`;
+  dates.forEach(date=>{
+    const d=new Date(date);const att=s.attendance[date];
+    const isFut=d>today;
+    let cls='hm-cell';
+    if(isFut)cls+=' f';else if(att==='present')cls+=' p';else if(att==='absent')cls+=' a';
+    hmCells+=`<div class="${cls}" title="${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}"></div>`;
+  });
+  const weeklyData=[];const weeklyLabels=[];
+  for(let i=0;i<dates.length;i+=7){
+    const wk=dates.slice(i,i+7);
+    weeklyData.push(wk.filter(d=>s.attendance[d]==='present').length);
+    const dd=new Date(wk[0]);
+    weeklyLabels.push(`${dd.getDate()} ${MONTHS_SHORT[dd.getMonth()]}`);
+  }
+  const histHtml=(s.history?.length)
+    ?s.history.map(h=>{
+      const hp=Math.round(Math.min(100,(h.count/h.plan)*100));
+      return`<div class="hist-row">
+        <span class="hist-icon">✓</span>
+        <div class="hist-info"><div class="hist-plan">${PLAN_LABELS[h.plan]} · ${h.plan} уроков</div><div class="hist-dates">${h.startDate} → ${h.endDate}</div></div>
+        <div class="hist-count"><div class="hist-num">${h.count}/${h.plan}</div><div class="hist-pct" style="color:${hp>=80?'var(--green)':'var(--muted)'}">${hp}%</div></div>
+      </div>`;
+    }).join('')
+    :`<div style="font-size:13px;color:var(--muted);padding:8px 0">Нет завершённых абонементов</div>`;
+  document.getElementById('detail-scroll').innerHTML=`
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-label">Посещений</div><div class="stat-val">${p}</div><div class="stat-sub">из ${s.plan} уроков</div></div>
+      <div class="stat"><div class="stat-label">Прогресс</div><div class="stat-val">${pct}%</div><div class="stat-sub">${left} осталось</div></div>
+      <div class="stat"><div class="stat-label">% явки</div><div class="stat-val">${pctA}%</div><div class="stat-sub">${ab} пропуск.</div></div>
+      <div class="stat"><div class="stat-label">Всего уроков</div><div class="stat-val">${total}</div><div class="stat-sub">за всё время</div></div>
+    </div>
+    <div class="card" style="cursor:default">
+      <div class="prog-row" style="margin-bottom:10px">
+        <div class="prog-bg"><div class="prog-fill" style="width:${pct}%;background:${fill}"></div></div>
+        <span class="prog-label">${p}/${s.plan}</span>
+      </div>
+      <div class="days">${daysHtml(s,false)}</div>
+      <div class="card-hint">↑ Нажми на день чтобы отметить</div>
+    </div>
+    <div class="section-title">Тепловая карта абонемента</div>
+    <div class="card" style="cursor:default">
+      <div class="heatmap-grid">${hmCells}</div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:var(--green)"></span>Был</span>
+        <span><span class="legend-dot" style="background:var(--red)"></span>Пропустил</span>
+        <span><span class="legend-dot" style="background:var(--bg)"></span>—</span>
+      </div>
+    </div>
+    <div class="section-title">Посещений по неделям</div>
+    <div class="card" style="cursor:default"><div class="chart-wrap"><canvas id="wc" role="img" aria-label="График по неделям"></canvas></div></div>
+    <div class="section-title">История абонементов</div>
+    <div class="card" style="cursor:default">${histHtml}</div>`;
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  const canvas=document.getElementById('wc');
+  if(canvas&&weeklyData.length){
+    const dk=matchMedia('(prefers-color-scheme:dark)').matches;
+    chartInst=new Chart(canvas,{
+      type:'bar',
+      data:{labels:weeklyLabels,datasets:[{label:'Посещений',data:weeklyData,backgroundColor:'#1D9E75',borderRadius:6,borderSkipped:false}]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{ticks:{color:'#888780',font:{size:11,family:'Nunito'}},grid:{display:false},border:{display:false}},
+          y:{ticks:{color:'#888780',font:{size:11,family:'Nunito'},stepSize:1,precision:0},grid:{color:dk?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.05)'},border:{display:false},min:0,max:Math.max(...weeklyData)+1}
+        }
+      }
+    });
+  }
+}
+function renderAll(){renderJournal();if(activeTab==='stats')renderStats();}
+renderAll();
+</script>
+</body>
+</html>
